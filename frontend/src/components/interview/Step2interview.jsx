@@ -1,10 +1,9 @@
-import React, { useEffect, useRef } from 'react'
-import { useState } from 'react'
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import maleVideo from "../../assets/male-ai.mp4"
 import femaleVideo from "../../assets/female-ai.mp4"
 import { AnimatePresence, motion } from "motion/react"
 import { FiArrowRight, FiCamera, FiCameraOff, FiClock, FiCode, FiMessageSquare, FiMic, FiMicOff, FiSkipForward } from 'react-icons/fi'
-import CodeEditor from './CodeEditor'
+const CodeEditor = lazy(() => import('./CodeEditor'))
 import Timer from './Timer'
 import { submitAnswer } from '../../apis/interview.api'
 import { useInterviewMonitoring } from '../../hooks/useInterviewMonitoring'
@@ -494,7 +493,11 @@ const navigate = useNavigate()
     <div className='min-h-screen bg-white flex items-center justify-center p-3 sm:p-5'>
 
 
-      {codeOpen && <CodeEditor onClose={()=>setCodeOpen(false)} onSubmitCode={handleSubmitCode} />}
+      {codeOpen && (
+        <Suspense fallback={null}>
+          <CodeEditor onClose={()=>setCodeOpen(false)} onSubmitCode={handleSubmitCode} />
+        </Suspense>
+      )}
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}

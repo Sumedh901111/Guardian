@@ -12,6 +12,9 @@ export const connectDB = async () => {
         await mongoose.connect(mongoUrl, {
             serverSelectionTimeoutMS: 15000,
             connectTimeoutMS: 15000,
+            socketTimeoutMS: 30000,
+            maxPoolSize: 20,
+            minPoolSize: 2,
         });
 
         console.log("MongoDB connected successfully");

@@ -178,8 +178,10 @@ export const submitAnswer = async (req, res) => {
             interview.weaknesses = result.report.weaknesses;
             interview.recommendations = result.report.recommendations;
 
-            await interview.save();
-            await redis.del(`interviews:${userId}`);
+            await Promise.all([
+                interview.save(),
+                redis.del(`interviews:${userId}`),
+            ]);
 
             return res.status(200).json({
                 success: true,
@@ -189,8 +191,10 @@ export const submitAnswer = async (req, res) => {
             });
         }
 
-        await interview.save();
-        await redis.del(`interviews:${userId}`);
+        await Promise.all([
+            interview.save(),
+            redis.del(`interviews:${userId}`),
+        ]);
 
         return res.status(200).json({
             success: true,
@@ -237,7 +241,7 @@ export const recordMonitoring = async (req, res) => {
         const interview = await Interview.findOne({
             _id: payload.interviewId,
             userId,
-        });
+        }).select("status monitoringEvents monitoringSummary");
 
         if (!interview) {
             return res.status(404).json({
@@ -277,8 +281,10 @@ export const recordMonitoring = async (req, res) => {
         }
 
         interview.markModified("monitoringSummary");
-        await interview.save();
-        await redis.del(`interviews:${userId}`);
+        await Promise.all([
+            interview.save(),
+            redis.del(`interviews:${userId}`),
+        ]);
 
         return res.status(200).json({
             success: true,
@@ -309,7 +315,7 @@ export const getInterview = async (req, res) => {
         const interview = await Interview.findOne({
             _id: id,
             userId,
-        });
+        }).lean();
 
         if (!interview) {
             return res.status(404).json({
@@ -350,9 +356,10 @@ export const getAllInterviews = async (req, res) => {
             return res.status(200).json(JSON.parse(cache));
         }
 
-        const interviews = await Interview.find({ userId }).sort({
-            createdAt: -1,
-        });
+        const interviews = await Interview.find({ userId })
+            .select("-monitoringEvents")
+            .sort({ createdAt: -1 })
+            .lean();
 
         const completed = interviews.filter(
             (item) => item.status === "completed"

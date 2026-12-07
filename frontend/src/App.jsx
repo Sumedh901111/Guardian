@@ -1,21 +1,25 @@
-import React from 'react'
-import { Routes , Route, Navigate } from 'react-router-dom'
-import Home from './pages/Home'
-import Dashboard from './pages/Dashboard'
-import { use } from 'react'
-import { useState } from 'react'
-import { useEffect } from 'react'
+import React, { Suspense, lazy, useEffect, useState } from 'react'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { getCurrentUser } from './apis/user.api'
-import Scorer from './pages/Scorer'
 import { getResume } from './apis/resume.api'
 import { useDispatch } from 'react-redux'
 import { setResume } from './redux/resumeSlice'
-import ResumeBuilder from './pages/ResumeBuilder'
-import InterviewStart from './pages/InterviewStart'
-import InterviewPage from './pages/InterviewPage'
-import InterviewReport from './pages/InterviewReport'
-import Roadmap from './pages/Roadmap'
-import Billing from './pages/Billing'
+
+const Home = lazy(() => import('./pages/Home'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Scorer = lazy(() => import('./pages/Scorer'))
+const ResumeBuilder = lazy(() => import('./pages/ResumeBuilder'))
+const InterviewStart = lazy(() => import('./pages/InterviewStart'))
+const InterviewPage = lazy(() => import('./pages/InterviewPage'))
+const InterviewReport = lazy(() => import('./pages/InterviewReport'))
+const Roadmap = lazy(() => import('./pages/Roadmap'))
+const Billing = lazy(() => import('./pages/Billing'))
+
+const PageLoader = () => (
+  <div className="fixed top-0 left-0 w-full z-[9999]">
+    <div className="h-1 bg-black animate-pulse w-full" />
+  </div>
+)
 
 function App() {
   const [user,setUser]= useState(null)
@@ -36,6 +40,7 @@ function App() {
   },[])
 
   useEffect(()=>{
+    if(!user) return;
 
     const getResumeData = async()=>{
       const result = await getResume()
@@ -44,19 +49,15 @@ function App() {
 
     getResumeData()
 
-  },[])
+  },[user, dispatch])
 
 
   if(loading){
-    return(
-      <div className="fixed top-0 left-0 w-full z-[9999]">
-        <div className="h-1 bg-black animate-pulse w-full" />
-      </div>
-    )
+    return <PageLoader />
   }
 
   return (
-   <>
+   <Suspense fallback={<PageLoader />}>
 
    <Routes>
     <Route path='/' element={
@@ -97,7 +98,7 @@ function App() {
 
 
    </Routes>
-   </>
+   </Suspense>
   )
 }
 
