@@ -30,11 +30,20 @@ const navigate = useNavigate()
   const [selectedVoice, setSelectedVoice] = useState(null);
   const [voiceGender, setVoiceGender] = useState("female");
   const [introSpoken, setIntroSpoken] = useState(false);
+  const [speechError, setSpeechError] = useState("");
 
   // Refs
   const aiVideoRef = useRef(null);
   const userVideoRef = useRef(null);
   const recognitionRef = useRef(null);
+  const micOnRef = useRef(true);
+  const isAIPlayingRef = useRef(false);
+  const isRecognizingRef = useRef(false);
+  const shouldListenRef = useRef(false);
+  const interimSuffixRef = useRef("");
+  const lastFinalIndexRef = useRef(-1);
+  const consecutiveErrorsRef = useRef(0);
+  const isMountedRef = useRef(true);
   const {
     cameraOn,
     cameraStatus,
@@ -60,32 +69,171 @@ const navigate = useNavigate()
   // Speech recognition
 
   useEffect(()=>{
-    if(!("webkitSpeechRecognition" in window))return;
-    const rec = new window.webkitSpeechRecognition()
-     rec.lang = "en-US";
-    rec.continuous = true;
-    rec.interimResults = false;
-    rec.onresult = (e)=>{
-      const t = e.results[e.results.length - 1][0].transcript;
-      setAnswer((prev)=>prev + " "+ t)
+    isMountedRef.current = true;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SpeechRecognition){
+      setSpeechError("Speech recognition not supported in this browser. Please type your answer.");
+      setMicOn(false);
+      micOnRef.current = false;
+      return;
     }
-    recognitionRef.current = rec
-     },[]);
+
+    const rec = new SpeechRecognition();
+    rec.lang = "en-US";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = ()=>{
+      isRecognizingRef.current = true;
+      lastFinalIndexRef.current = -1;
+      consecutiveErrorsRef.current = 0;
+      setSpeechError("");
+    };
+
+    rec.onresult = (e)=>{
+      let finalChunk = "";
+      let interimChunk = "";
+
+      for(let i = e.resultIndex; i < e.results.length; i++){
+        const result = e.results[i];
+        const transcript = result?.[0]?.transcript || "";
+        if(!transcript) continue;
+
+        if(result.isFinal){
+          if(i > lastFinalIndexRef.current){
+            finalChunk += (finalChunk ? " " : "") + transcript.trim();
+            lastFinalIndexRef.current = i;
+          }
+        }else{
+          interimChunk += (interimChunk ? " " : "") + transcript.trim();
+        }
+      }
+
+      if(!finalChunk && !interimChunk) return;
+
+      setAnswer((prev)=>{
+        const prevInterim = interimSuffixRef.current;
+        const base =
+          prevInterim && prev.endsWith(prevInterim)
+            ? prev.slice(0, prev.length - prevInterim.length)
+            : prev;
+
+        let confirmed = base;
+        if(finalChunk){
+          const sep = confirmed && !/\s$/.test(confirmed) ? " " : "";
+          confirmed += sep + finalChunk;
+        }
+
+        let nextInterimSuffix = "";
+        if(interimChunk){
+          const sep = confirmed && !/\s$/.test(confirmed) ? " " : "";
+          nextInterimSuffix = sep + interimChunk;
+        }
+
+        interimSuffixRef.current = nextInterimSuffix;
+        return confirmed + nextInterimSuffix;
+      });
+    };
+
+    rec.onerror = (e)=>{
+      const err = e?.error;
+      if(err === "aborted" || err === "no-speech") return;
+
+      if(err === "not-allowed" || err === "service-not-allowed"){
+        shouldListenRef.current = false;
+        setMicOn(false);
+        micOnRef.current = false;
+        setSpeechError("Microphone permission denied. Allow mic access or type your answer.");
+        return;
+      }
+
+      if(err === "audio-capture"){
+        shouldListenRef.current = false;
+        setMicOn(false);
+        micOnRef.current = false;
+        setSpeechError("No microphone detected. Check your mic or type your answer.");
+        return;
+      }
+
+      consecutiveErrorsRef.current += 1;
+      if(consecutiveErrorsRef.current >= 3){
+        shouldListenRef.current = false;
+        setSpeechError("Speech recognition paused due to connection issues. Click mic to retry.");
+      }
+    };
+
+    rec.onend = ()=>{
+      isRecognizingRef.current = false;
+      interimSuffixRef.current = "";
+
+      if(
+        isMountedRef.current &&
+        shouldListenRef.current &&
+        micOnRef.current &&
+        !isAIPlayingRef.current
+      ){
+        try{
+          rec.start();
+        }catch(_){
+          // Ignore InvalidStateError if browser is still tearing down the previous session
+        }
+      }
+    };
+
+    recognitionRef.current = rec;
+
+    return ()=>{
+      isMountedRef.current = false;
+      shouldListenRef.current = false;
+      interimSuffixRef.current = "";
+      try{
+        rec.abort();
+      }catch(_){
+        // Ignore cleanup errors
+      }
+    };
+  },[]);
 
   const startMic = ()=>{
-    recognitionRef.current?.start()
+    shouldListenRef.current = true;
+    const rec = recognitionRef.current;
+    if(!rec || isRecognizingRef.current) return;
+    try{
+      rec.start();
+    }catch(_){
+      // Ignore if already started
+    }
   }
+
   const stopMic = ()=>{
-    recognitionRef.current?.stop()
+    shouldListenRef.current = false;
+    interimSuffixRef.current = "";
+    const rec = recognitionRef.current;
+    if(!rec || !isRecognizingRef.current) return;
+    try{
+      rec.stop();
+    }catch(_){
+      // Ignore if already stopped
+    }
   }
 
   const toggleMic = ()=>{
-    if(micOn){
-      stopMic()
-    }else{
-      startMic()
+    if(!recognitionRef.current){
+      setSpeechError("Speech recognition not supported in this browser. Please type your answer.");
+      return;
     }
-    setMicOn(!micOn)
+    const nextMicOn = !micOn;
+    setMicOn(nextMicOn);
+    micOnRef.current = nextMicOn;
+    setSpeechError("");
+    if(nextMicOn){
+      if(!isAIPlayingRef.current){
+        startMic();
+      }
+    }else{
+      stopMic();
+    }
   }
 
   const handleSubmitCode= (code) => {
@@ -133,14 +281,16 @@ const navigate = useNavigate()
         utter.pitch  = 1.05;
         utter.volume = 1;
         utter.onstart=()=>{
+          isAIPlayingRef.current = true
           setIsAIPlaying(true)
           stopMic()
           aiVideoRef.current?.play()
         }
         utter.onend=()=>{
           aiVideoRef.current?.pause()
+          isAIPlayingRef.current = false
           setIsAIPlaying(false)
-          if(micOn) startMic()
+          if(micOnRef.current) startMic()
             setTimeout(()=>{ setSubtitle("");resolve() },300)
         }
         setSubtitle(text)
@@ -485,6 +635,8 @@ const navigate = useNavigate()
             <div className='min-h-[14px] flex items-center justify-center'>
               {warning ? (
                 <span className="text-[10px] text-amber-400/85 text-center px-2">{warning}</span>
+              ) : speechError ? (
+                <span className="text-[10px] text-amber-400/85 text-center px-2">{speechError}</span>
               ) : micOn && isAIPlaying ? (
                 <span className="text-[10px] text-red-400/80">Mic paused — AI is speaking</span>
               ) : null}
@@ -561,7 +713,10 @@ const navigate = useNavigate()
           <div className='flex-1 flex flex-col min-h-0'>
             <label className='text-xs font-medium text-zinc-400 mb-1.5'>Your Answer</label>
             <textarea
-            onChange={(e)=>setAnswer(e.target.value)}
+            onChange={(e)=>{
+              interimSuffixRef.current = "";
+              setAnswer(e.target.value);
+            }}
             onPaste={handleAnswerPaste}
             value={answer}
             rows={5}
