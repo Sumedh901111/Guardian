@@ -57,6 +57,11 @@ const feedbackSchema = new mongoose.Schema(
             type: [String],
             default: [],
         },
+
+        modelAnswer: {
+            type: String,
+            default: "",
+        },
     },
     { _id: false }
 );

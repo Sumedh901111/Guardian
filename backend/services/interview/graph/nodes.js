@@ -28,6 +28,10 @@ export async function feedbackNode(state) {
 
         difficulty: state.difficulty,
 
+        role: state.role,
+
+        type: state.type,
+
     })
 
     return {

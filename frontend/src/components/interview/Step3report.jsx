@@ -1,11 +1,25 @@
-import React, { useRef } from 'react'
+import React, { useRef, useState } from 'react'
 import { motion } from "motion/react"
-import { FiArrowLeft, FiAward, FiCheck, FiTarget, FiTrendingUp, FiX } from 'react-icons/fi'
+import { FiArrowLeft, FiAward, FiBookOpen, FiCheck, FiCopy, FiTarget, FiTrendingUp, FiX } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import DownloadBtn from '../resume/DownloadBtn'
 function Step3report({ report, user, setUser }) {
   const navigate = useNavigate()
   const reportRef = useRef(null)
+  const [copiedIndex, setCopiedIndex] = useState(null)
+
+  const handleCopyModelAnswer = async (text, index) => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIndex(index);
+      setTimeout(() => {
+        setCopiedIndex((prev) => (prev === index ? null : prev));
+      }, 2000);
+    } catch (err) {
+      console.error("Failed to copy model answer:", err);
+    }
+  };
   return (
     <div className='min-h-screen bg-white flex items-center justify-center md:p-5'>
 
@@ -303,6 +317,44 @@ function Step3report({ report, user, setUser }) {
 
                       </div>
                     )}
+
+                    {(() => {
+                      const modelAnswer = item.feedback?.modelAnswer || item.modelAnswer;
+                      return (
+                        <div className='mt-6 rounded-xl border border-indigo-500/25 bg-indigo-500/[0.08] p-4.5'>
+                          <div className='flex items-center justify-between gap-3'>
+                            <div className='flex items-center gap-2'>
+                              <FiBookOpen className='text-indigo-400' size={14} />
+                              <p className='text-[11px] uppercase tracking-widest text-indigo-300 font-semibold'>
+                                Model Answer
+                              </p>
+                            </div>
+                            {modelAnswer && (
+                              <button
+                                type='button'
+                                onClick={() => handleCopyModelAnswer(modelAnswer, index)}
+                                className='print:hidden inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/25 bg-indigo-500/10 hover:bg-indigo-500/20 px-2.5 py-1 text-[11px] text-indigo-200 transition cursor-pointer'
+                              >
+                                {copiedIndex === index ? (
+                                  <>
+                                    <FiCheck size={12} />
+                                    <span>Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <FiCopy size={12} />
+                                    <span>Copy</span>
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                          <p className='mt-2.5 text-sm leading-6 text-zinc-200 whitespace-pre-wrap'>
+                            {modelAnswer || "Model answer is not available for this report."}
+                          </p>
+                        </div>
+                      );
+                    })()}
 
                   </div>
                 ))}

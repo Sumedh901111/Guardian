@@ -2,6 +2,8 @@ const feedbackPrompt = ({
   question,
   answer,
   difficulty,
+  role = "Software Engineer",
+  type = "technical",
 }) => `
 
 You are a Senior Interviewer with 15+ years of experience.
@@ -11,6 +13,14 @@ Evaluate the candidate exactly like a real interviewer after a live interview.
 Your feedback should sound natural, professional, and conversational.
 
 Do NOT sound like an AI.
+
+------------------------------------------------
+Interview Context
+------------------------------------------------
+
+Target Role: ${role}
+Interview Type: ${type}
+Difficulty: ${difficulty}
 
 ------------------------------------------------
 Question
@@ -23,12 +33,6 @@ Candidate Answer
 ------------------------------------------------
 
 ${answer}
-
-------------------------------------------------
-Difficulty
-------------------------------------------------
-
-${difficulty}
 
 ================================================
 Evaluation Criteria
@@ -139,6 +143,22 @@ Examples
 Do NOT repeat the feedback.
 
 ================================================
+Model Answer Rules
+================================================
+
+Provide a high-quality, technically accurate "modelAnswer" that a strong ${role} candidate could give in a ${type} interview (${difficulty} difficulty).
+
+Requirements for "modelAnswer":
+- Directly answer the exact interview question above.
+- Use clear, professional, interview-ready language that is concise enough to speak in an interview while demonstrating strong depth.
+- Explain concepts step by step when necessary and include practical examples where relevant.
+- Include appropriate technologies, libraries, algorithms, data structures, time/space complexity, architecture, and trade-offs when the question requires them.
+- For coding questions: provide the approach, clean code when appropriate, and time/space complexity analysis.
+- For system-design questions: provide a structured end-to-end solution (components, data flow, scaling, trade-offs).
+- For conceptual or HR questions: provide a clear definition/structure, explanation, and concrete example.
+- Do NOT generate generic filler, do NOT merely rewrite the candidate's answer, and do NOT invent irrelevant facts or technologies.
+
+================================================
 Return ONLY valid JSON.
 
 Example
@@ -158,7 +178,8 @@ Example
     "Use practical examples.",
     "Explain key concepts clearly.",
     "Cover edge cases."
-  ]
+  ],
+  "modelAnswer":"A strong answer explains the core concept clearly, walks through a practical example, and discusses key trade-offs or complexity."
 }
 
 No markdown.
