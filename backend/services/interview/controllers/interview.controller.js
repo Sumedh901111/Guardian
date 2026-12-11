@@ -1,8 +1,14 @@
 
 import redis from "../../../shared/redis/redis.js";
 import graph from "../graph/graph.js";
+import { summaryAgent } from "../agents/summary.agent.js";
 import Interview from "../models/interview.model.js";
 import { sanitizeMonitoringPayload } from "../utils/monitoring.js";
+import {
+    calculateOverallScore,
+    createZeroFeedback,
+    normalizeAnswerSubmission,
+} from "../utils/scoring.js";
 
 export const startInterview = async (req, res) => {
     try {
@@ -101,13 +107,16 @@ export const startInterview = async (req, res) => {
 export const submitAnswer = async (req, res) => {
     try {
         const userId = req.headers["x-user-id"];
-        const { interviewId, answer, finishEarly = false } = req.body;
+        const {
+            interviewId,
+            answer,
+            finishEarly = false,
+            skipped = false,
+            timedOut = false,
+        } = req.body;
+        const submission = normalizeAnswerSubmission({ answer, skipped, timedOut, finishEarly });
 
-        const effectiveAnswer =
-            String(answer || "").trim() ||
-            (finishEarly ? "Interview concluded early by candidate." : "");
-
-        if (!interviewId || (!finishEarly && !effectiveAnswer)) {
+        if (!interviewId || !submission.accepted) {
             return res.status(400).json({
                 success: false,
                 message: "Interview ID and answer are required",
@@ -150,33 +159,49 @@ export const submitAnswer = async (req, res) => {
             });
         }
 
-        currentQuestion.userAnswer = effectiveAnswer;
+        currentQuestion.userAnswer = submission.persistedAnswer;
 
         const completed =
-            Boolean(finishEarly) ||
+            submission.isFinishingEarly ||
             interview.currentQuestion + 1 >= interview.questions.length;
 
-        const result = await graph.invoke({
-            action: "feedback",
-            question: currentQuestion.question,
-            answer,
-            difficulty: currentQuestion.difficulty,
-            completed,
-            role: interview.role,
-            type: interview.type,
-            questions: interview.questions,
-        });
+        let feedback;
+        if (submission.noAnswer) {
+            feedback = createZeroFeedback(
+                submission.isSkipped ? "This question was skipped and received zero credit." :
+                    "No answer was provided, so this question received zero credit."
+            );
+        } else {
+            const result = await graph.invoke({
+                action: "feedback",
+                question: currentQuestion.question,
+                answer: submission.answerText,
+                difficulty: currentQuestion.difficulty,
+                completed: false,
+                role: interview.role,
+                type: interview.type,
+                questions: interview.questions,
+            });
+            feedback = result.feedback;
+        }
 
-        currentQuestion.feedback = result.feedback;
+        currentQuestion.feedback = feedback;
         interview.currentQuestion++;
 
         if (completed) {
+            const report = await summaryAgent({
+                role: interview.role,
+                type: interview.type,
+                questions: interview.questions.slice(0, interview.currentQuestion),
+            });
             interview.status = "completed";
-            interview.overallScore = result.report.overallScore;
-            interview.summary = result.report.summary;
-            interview.strengths = result.report.strengths;
-            interview.weaknesses = result.report.weaknesses;
-            interview.recommendations = result.report.recommendations;
+            interview.overallScore = calculateOverallScore(
+                interview.questions.slice(0, interview.currentQuestion)
+            );
+            interview.summary = report.summary;
+            interview.strengths = report.strengths;
+            interview.weaknesses = report.weaknesses;
+            interview.recommendations = report.recommendations;
 
             await Promise.all([
                 interview.save(),
@@ -187,7 +212,7 @@ export const submitAnswer = async (req, res) => {
                 success: true,
                 completed: true,
                 interview,
-                feedback: result.feedback,
+                feedback,
             });
         }
 
@@ -201,7 +226,7 @@ export const submitAnswer = async (req, res) => {
             completed: false,
             currentQuestion: interview.currentQuestion,
             question: interview.questions[interview.currentQuestion],
-            feedback: result.feedback,
+            feedback,
         });
     } catch (error) {
         console.error("Submit Answer Error:", error);
@@ -411,7 +436,8 @@ export const getAllInterviews = async (req, res) => {
             );
 
             list.forEach((interview) => {
-                interview.questions.forEach((question) => {
+                const attemptedCount = interview.currentQuestion || interview.questions.length;
+                interview.questions.slice(0, attemptedCount).forEach((question) => {
                     skills.forEach(([, key]) => {
                         total[key] += question.feedback?.[key] || 0;
                     });
@@ -419,7 +445,7 @@ export const getAllInterviews = async (req, res) => {
             });
 
             const count = list.reduce(
-                (sum, item) => sum + item.questions.length,
+                (sum, item) => sum + (item.currentQuestion || item.questions.length),
                 0
             );
 

@@ -344,11 +344,13 @@ const navigate = useNavigate()
     if(timeLeft !== 0)return;
     const autoSubmit = async () => {
       await speakText("Time is up. Submitting your answer now.");
-      const finalAnswer = answer.trim() || "No answer provided. Time over.";
-
       setLoading(true)
 
-    const res = await submitAnswer({ interviewId: interviewData.interviewId, answer:finalAnswer})
+    const res = await submitAnswer({
+      interviewId: interviewData.interviewId,
+      answer: answer.trim(),
+      timedOut: true,
+    })
 
     if(res.completed){
        setFeedback(res.feedback);
@@ -428,7 +430,8 @@ const navigate = useNavigate()
 
     const res = await submitAnswer({
       interviewId: interviewData.interviewId,
-      answer: "Question skipped by candidate.",
+      answer: "",
+      skipped: true,
     });
 
     if (res?.completed) {
@@ -469,7 +472,7 @@ const navigate = useNavigate()
 
     const res = await submitAnswer({
       interviewId: interviewData.interviewId,
-      answer: answer.trim() || "Interview ended early by candidate.",
+      answer: answer.trim(),
       finishEarly: true,
     });
 

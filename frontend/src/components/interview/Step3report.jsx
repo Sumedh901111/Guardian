@@ -3,6 +3,7 @@ import { motion } from "motion/react"
 import { FiArrowLeft, FiAward, FiBookOpen, FiCheck, FiCopy, FiTarget, FiTrendingUp, FiX } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import DownloadBtn from '../resume/DownloadBtn'
+import { getDisplayedOverallScore, getDisplayedQuestionScore } from '../../utils/interviewScore'
 function Step3report({ report, user, setUser }) {
   const navigate = useNavigate()
   const reportRef = useRef(null)
@@ -69,7 +70,7 @@ function Step3report({ report, user, setUser }) {
               <p className='mt-5 text-zinc-500 text-xs'>Overall Score</p>
 
               <h2 className='mt-2 text-4xl font-bold text-white'>
-                {report.overallScore}
+                {getDisplayedOverallScore(report)}
 
                 <span className='text-lg text-zinc-500'>/100</span>
               </h2>
@@ -263,7 +264,7 @@ function Step3report({ report, user, setUser }) {
                       <div className='rounded-xl bg-black/20 p-3.5'>
                       <p className='text-xs text-zinc-500'>Score</p>
                       <h5 className='mt-2 text-xl font-bold text-white'>
-                        {item.feedback?.score ?? 0}
+                        {getDisplayedQuestionScore(item)}
                       </h5>
                       
                       </div>

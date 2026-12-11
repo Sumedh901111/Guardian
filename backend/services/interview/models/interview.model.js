@@ -6,46 +6,64 @@ const feedbackSchema = new mongoose.Schema(
         score: {
             type: Number,
             default: 0,
+            min: 0,
+            max: 100,
         },
 
         correctness: {
             type: Number,
             default: 0,
+            min: 0,
+            max: 100,
         },
 
         clarity: {
             type: Number,
             default: 0,
+            min: 0,
+            max: 100,
         },
 
         relevance: {
             type: Number,
             default: 0,
+            min: 0,
+            max: 100,
         },
 
         detail: {
             type: Number,
             default: 0,
+            min: 0,
+            max: 100,
         },
 
         efficiency: {
             type: Number,
             default: 0,
+            min: 0,
+            max: 100,
         },
 
         communication: {
             type: Number,
             default: 0,
+            min: 0,
+            max: 100,
         },
 
         problemSolving: {
             type: Number,
             default: 0,
+            min: 0,
+            max: 100,
         },
 
         creativity: {
             type: Number,
             default: 0,
+            min: 0,
+            max: 100,
         },
 
         feedback: {
@@ -161,6 +179,8 @@ const interviewSchema = new mongoose.Schema(
         overallScore: {
             type: Number,
             default: 0,
+            min: 0,
+            max: 100,
         },
 
         strengths: {

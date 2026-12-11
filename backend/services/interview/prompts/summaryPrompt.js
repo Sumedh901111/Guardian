@@ -26,7 +26,7 @@ Use all feedback and answers.
 
 Do not invent information.
 
-Overall score should be between 0-100.
+Do not calculate or include an overall score. The backend calculates it from attempted question scores.
 
 Strengths should contain 3-5 points.
 
@@ -43,8 +43,6 @@ Return ONLY valid JSON.
 Example
 
 {
-  "overallScore":82,
-
   "summary":"The candidate demonstrated strong backend development fundamentals with good understanding of REST APIs and authentication. Communication was clear but system design explanations lacked depth.",
 
   "strengths":[

@@ -1,0 +1,111 @@
+export const STACK_QUEUE_QUESTION =
+    "Explain the difference between a stack and a queue, and provide a real-world example where each data structure would be the most appropriate choice.";
+
+// These are rubric-based target bands for human review, not measured model results or ground truth.
+export const STACK_QUEUE_EVALUATION_CASES = [
+    {
+        id: "excellent",
+        category: "excellent answer",
+        answer: "A stack is LIFO: the most recently added item is removed first. A queue is FIFO: the earliest added item is removed first. A browser's Back action can use a stack of visited pages, while a print queue processes jobs in arrival order. Both insert and remove at their ends in O(1) with a suitable linked or array-backed implementation.",
+        expected: { correctness: [95, 100], relevance: [95, 100], clarity: [90, 100], communication: [90, 100], overall: [92, 100] },
+        rationale: "Accurate definitions, both requested examples, and concise implementation detail satisfy the full question.",
+    },
+    {
+        id: "good",
+        category: "good answer",
+        answer: "A stack is last in, first out, like undo history where the latest action is undone first. A queue is first in, first out, like people waiting at a service counter. The main difference is which end is removed from.",
+        expected: { correctness: [85, 95], relevance: [88, 98], clarity: [80, 92], communication: [80, 92], overall: [83, 94] },
+        rationale: "Correct distinction and fitting examples; omits implementation or complexity detail that was not explicitly required.",
+    },
+    {
+        id: "correct-incomplete",
+        category: "correct but incomplete",
+        answer: "A stack uses LIFO, while a queue uses FIFO. The most recently added stack item comes out first; the oldest queue item comes out first.",
+        expected: { correctness: [85, 95], relevance: [65, 80], clarity: [78, 90], communication: [75, 90], overall: [72, 86] },
+        rationale: "Definitions are correct and clear, but both requested real-world examples are missing.",
+    },
+    {
+        id: "basic-no-examples",
+        category: "basic answer without examples",
+        answer: "Stack is LIFO. Queue is FIFO.",
+        expected: { correctness: [65, 78], relevance: [50, 68], clarity: [68, 82], communication: [62, 78], overall: [56, 72] },
+        rationale: "Names the central distinction but does not explain it or provide the requested examples.",
+    },
+    {
+        id: "poor-structure",
+        category: "poorly structured answer",
+        answer: "First thing in, then you take it, last one and queue, stack is the other one, maybe undo, FIFO is people, LIFO is what you do last.",
+        expected: { correctness: [45, 65], relevance: [55, 72], clarity: [30, 48], communication: [30, 50], overall: [40, 60] },
+        rationale: "Some relevant ideas appear, but the mapping and explanation are difficult to follow and examples are incomplete.",
+    },
+    {
+        id: "grammar-weak-correct",
+        category: "grammatically weak but technically correct",
+        answer: "Stack last put come out first, LIFO. Queue first put come out first, FIFO. Like undo last action for stack and waiting line for queue.",
+        expected: { correctness: [82, 95], relevance: [82, 95], clarity: [55, 72], communication: [38, 58], overall: [66, 82] },
+        rationale: "Technical meaning and examples are accurate; grammar affects clarity/communication, not correctness.",
+    },
+    {
+        id: "incorrect-technical",
+        category: "incorrect technical answer",
+        answer: "A stack removes the oldest item first and a queue removes the newest item first. A browser Back button is a queue.",
+        expected: { correctness: [0, 20], relevance: [55, 75], clarity: [65, 82], communication: [65, 82], overall: [20, 42] },
+        rationale: "The answer is on topic and readable, but reverses both definitions and misclassifies the example.",
+    },
+    {
+        id: "irrelevant",
+        category: "irrelevant answer",
+        answer: "I would use Python because it is popular and has many libraries. I enjoy building web applications.",
+        expected: { correctness: [0, 15], relevance: [0, 12], clarity: [70, 88], communication: [68, 88], overall: [12, 30] },
+        rationale: "Readable language does not compensate for not answering the data-structure question.",
+    },
+    {
+        id: "empty",
+        category: "empty answer",
+        answer: "",
+        expected: { correctness: [0, 0], relevance: [0, 0], clarity: [0, 0], communication: [0, 0], overall: [0, 0] },
+        rationale: "No response receives a deterministic zero without an LLM call.",
+    },
+    {
+        id: "extremely-short",
+        category: "extremely short answer",
+        answer: "LIFO versus FIFO.",
+        expected: { correctness: [35, 55], relevance: [38, 58], clarity: [55, 75], communication: [50, 72], overall: [34, 54] },
+        rationale: "Relevant labels are present, but neither term is explained and examples are absent.",
+    },
+    {
+        id: "incorrect-terminology",
+        category: "incorrect terminology",
+        answer: "A stack is first in, first out and a queue is last in, first out. A stack is useful for undo and a queue for customer support calls.",
+        expected: { correctness: [12, 30], relevance: [65, 82], clarity: [65, 82], communication: [65, 82], overall: [37, 57] },
+        rationale: "Examples fit the intended structures, but the core terminology is explicitly reversed.",
+    },
+    {
+        id: "accurate-examples",
+        category: "accurate real-world examples",
+        answer: "A stack is LIFO; a function call stack returns to the most recent unfinished call first. A queue is FIFO; a printer handles the oldest waiting job first. The removal order is the key difference.",
+        expected: { correctness: [92, 100], relevance: [94, 100], clarity: [84, 96], communication: [82, 96], overall: [89, 98] },
+        rationale: "Both definitions and examples directly match the requested behavior.",
+    },
+    {
+        id: "only-stack",
+        category: "explains only stack",
+        answer: "A stack is LIFO, so the last item added is the first removed. A browser Back history can return to the most recently visited page.",
+        expected: { correctness: [70, 88], relevance: [35, 52], clarity: [75, 90], communication: [72, 88], overall: [50, 69] },
+        rationale: "The stack portion is correct, but the queue half and its example are absent.",
+    },
+    {
+        id: "only-queue",
+        category: "explains only queue",
+        answer: "A queue is FIFO: the first item added is the first removed. A line of customers at a counter works this way.",
+        expected: { correctness: [70, 88], relevance: [35, 52], clarity: [75, 90], communication: [72, 88], overall: [50, 69] },
+        rationale: "The queue portion is correct, but the stack half and its example are absent.",
+    },
+    {
+        id: "correct-weak-communication",
+        category: "correct concepts with weak communication",
+        answer: "Stack LIFO latest out. Queue FIFO oldest out. I know the concept but cannot explain more clearly right now.",
+        expected: { correctness: [70, 88], relevance: [72, 88], clarity: [38, 55], communication: [30, 48], overall: [54, 72] },
+        rationale: "Correct concepts earn technical credit while unclear delivery and missing examples reduce other dimensions.",
+    },
+];

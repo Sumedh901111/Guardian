@@ -38,7 +38,7 @@ ${answer}
 Evaluation Criteria
 ================================================
 
-Evaluate independently on:
+Score each dimension independently from 0 to 100:
 
 - Correctness
 - Clarity
@@ -49,9 +49,19 @@ Evaluate independently on:
 - Problem Solving
 - Creativity
 
-Each score must be between 0 and 100.
+The backend calculates the question score from these dimensions. Do not return a question score or overall score.
 
-Overall score must also be between 0 and 100.
+Dimension definitions:
+- Correctness: factual/conceptual accuracy only. Do not reduce it for grammar, accent, or answer length.
+- Relevance: how directly the response answers the question.
+- Clarity: organization and ease of understanding.
+- Detail: completeness relative to what the question asks, including requested examples.
+- Efficiency: useful content without unnecessary repetition.
+- Communication: professional expression and coherent delivery; grammar affects this dimension only when it obstructs meaning.
+- Problem Solving: reasoning or application shown when the question calls for it.
+- Creativity: useful original insight only when the question calls for it; do not reward unsupported speculation.
+
+Use the full 0-100 scale. Award partial credit for correct concepts even when an answer is incomplete. Missing requested examples reduce detail and may reduce relevance, but do not erase correct definitions. Empty or skipped answers are handled as zero by the backend and are not sent for evaluation.
 
 ================================================
 Scoring Guidelines
@@ -164,7 +174,6 @@ Return ONLY valid JSON.
 Example
 
 {
-  "score":84,
   "correctness":87,
   "clarity":82,
   "relevance":86,
